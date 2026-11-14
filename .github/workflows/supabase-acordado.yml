@@ -1,0 +1,19 @@
+# Mantém o Supabase (plano gratuito) acordado: um projeto sem pedidos durante 7 dias é pausado.
+# Faz um pedido de leitura pública de 3 em 3 dias, com o URL e a chave pública que já estão no site.
+name: Supabase acordado
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pedido de leitura
+        run: |
+          URL=$(grep -o 'name="shutter:supabase-url" content="[^"]*' index.html | sed 's/.*content="//')
+          KEY=$(grep -o 'name="shutter:supabase-anon-key" content="[^"]*' index.html | sed 's/.*content="//')
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/badge_definitions?select=code&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Resposta: $code"
+          test "$code" = 200
